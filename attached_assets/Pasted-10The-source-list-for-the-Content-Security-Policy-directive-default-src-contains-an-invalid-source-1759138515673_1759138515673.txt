@@ -1,0 +1,71 @@
+10The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+10The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+10The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+WebAutoStart:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+WebAutoStart:1 The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+WebAutoStart:1 The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+_app-928e3f25013258a8.js:34 
+      /////////////////////
+   ///////////////////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////        Curious and driven?
+  ///////////////@@@@@@@///////        Work with us!
+  ///////////////@@@@@@@///////
+  ///////////////@@@@@@@///////        https://join.replit.com/hack.with.us
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@#//////////////
+   ///////////////////////////
+      /////////////////////
+      
+_app-928e3f25013258a8.js:34 [LaunchDarkly] LaunchDarkly client initialized
+framework-fc7acc89629cb614.js:1 Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+_ @ framework-fc7acc89629cb614.js:1Understand this error
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'ambient-light-sensor'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'battery'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'execution-while-not-rendered'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'execution-while-out-of-viewport'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'layout-animations'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'legacy-image-formats'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'navigation-override'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'oversized-images'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'publickey-credentials'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'speaker-selection'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'unoptimized-images'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'unsized-media'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Unrecognized feature: 'pointer-lock'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Allow attribute will take precedence over 'allowfullscreen'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+framework-fc7acc89629cb614.js:1 Allow attribute will take precedence over 'allowpaymentrequest'.
+_ @ framework-fc7acc89629cb614.js:1Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.Understand this error
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar4n%3A:32 Allow attribute will take precedence over 'allowpaymentrequest'.Understand this warning
+WebAutoStart:1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+stallwart.build.js:1 stallwart: failed ping 1
