@@ -90,10 +90,10 @@ def get_model_name(api_name, model_selection):
     """Get the actual model name based on API and selection"""
     model_mapping = {
         'gemini': {
-            'default': 'gemini-1.5-flash',
-            'fast': 'gemini-1.5-flash',
-            'quality': 'gemini-1.5-pro',
-            'latest': 'gemini-1.5-flash'
+            'default': 'gemini-2.5-flash',
+            'fast': 'gemini-2.5-flash',
+            'quality': 'gemini-2.5-pro',
+            'latest': 'gemini-2.5-flash'
         },
         'huggingface': {
             'default': 'microsoft/DialoGPT-large',
@@ -435,7 +435,7 @@ def test_api_key():
                 return jsonify({'success': False, 'message': 'Gemini AI is not available. Please install google-generativeai package.'})
             
             response = client.models.generate_content(
-                model='gemini-1.5-flash',
+                model='gemini-2.5-flash',
                 contents='Say "test successful"'
             )
             success = bool(response.text and 'test successful' in response.text.lower())
