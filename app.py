@@ -300,10 +300,24 @@ def generate_screen_scm(project_data):
         comp_type = component.get('type', 'Button')
         props = component.get('properties', {})
         
+        # Set appropriate version numbers for MIT App Inventor compatibility
+        version_mapping = {
+            "HorizontalArrangement": "4",
+            "VerticalArrangement": "4", 
+            "Button": "7",
+            "Label": "5",
+            "Canvas": "16",
+            "Notifier": "6",
+            "Image": "4",
+            "TextBox": "5",
+            "Slider": "1",
+            "CheckBox": "2"
+        }
+        
         comp_def = {
             "$Name": comp_name,
             "$Type": comp_type,
-            "$Version": "4" if comp_type == "HorizontalArrangement" else "6"
+            "$Version": version_mapping.get(comp_type, "4")  # Default to version 4 if unknown
         }
         
         # Add component properties
