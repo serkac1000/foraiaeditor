@@ -414,8 +414,16 @@ def test_api_key():
     """Test API key validity"""
     try:
         data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'message': 'No data provided'})
+            
         api_name = data.get('api')
         api_key = data.get('key')
+        
+        if not api_name or not api_key:
+            return jsonify({'success': False, 'message': 'API name and key are required'})
+        
+        logger.debug(f"Testing API key for: {api_name}")
         
         client = get_api_client(api_name, api_key)
         if not client:
@@ -442,7 +450,8 @@ def test_api_key():
             response = requests.post(
                 api_url,
                 headers=headers,
-                json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}}
+                json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}},
+                timeout=30
             )
             
             success = response.status_code == 200
@@ -452,6 +461,7 @@ def test_api_key():
         return jsonify({'success': success, 'message': 'API key is valid' if success else 'API key test failed'})
         
     except Exception as e:
+        logger.error(f"Error in test_api_key: {e}")
         return jsonify({'success': False, 'message': f'API key test failed: {str(e)}'})
 
 @app.route('/api/generate', methods=['POST'])
@@ -548,4 +558,4 @@ if __name__ == '__main__':
     print("📱 Access the app at: http://127.0.0.1:5000")
     print("🔧 Configure your API keys in the web interface")
     
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
