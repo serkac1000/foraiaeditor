@@ -294,52 +294,93 @@ def generate_screen_scm(project_data):
         "$Version": "6"
     })
     
-    # Add user-defined components
+    # Add user-defined components with strict validation
     for i, component in enumerate(components):
+        if not isinstance(component, dict):
+            continue  # Skip invalid components
+            
         comp_name = component.get('name', f'Button{i+1}')
         comp_type = component.get('type', 'Button')
         props = component.get('properties', {})
         
-        # Set appropriate version numbers for MIT App Inventor compatibility
+        # Ensure valid component name (no special characters)
+        import re
+        comp_name = re.sub(r'[^A-Za-z0-9]', '', comp_name)
+        if not comp_name:
+            comp_name = f'Button{i+1}'
+        
+        # Conservative version mapping for maximum compatibility
         version_mapping = {
             "HorizontalArrangement": "4",
             "VerticalArrangement": "4", 
-            "Button": "7",
-            "Label": "5",
-            "Canvas": "16",
+            "Button": "6",  # Reduced from 7 for better compatibility
+            "Label": "4",   # Reduced from 5 for better compatibility
+            "Canvas": "15", # Reduced from 16 for better compatibility
             "Notifier": "6",
             "Image": "4",
-            "TextBox": "5",
+            "TextBox": "4", # Reduced from 5 for better compatibility
             "Slider": "1",
-            "CheckBox": "2"
+            "CheckBox": "2",
+            "Screen": "29",
+            "Form": "29"
         }
         
         comp_def = {
             "$Name": comp_name,
             "$Type": comp_type,
-            "$Version": version_mapping.get(comp_type, "4")  # Default to version 4 if unknown
+            "$Version": version_mapping.get(comp_type, "4")  # Always default to version 4
         }
         
-        # Add component properties
+        # Add component properties with validation
+        safe_props = {}
         for prop_name, prop_value in props.items():
-            comp_def[prop_name] = prop_value
+            # Only add properties that are strings, numbers, or booleans
+            if isinstance(prop_value, (str, int, float, bool)):
+                safe_props[prop_name] = prop_value
         
+        comp_def.update(safe_props)
         components_list.append(comp_def)
     
-    # Create the complete form structure
-    form_structure = {
-        "authURL": ["ai2.appinventor.mit.edu"],
-        "YaVersion": "231",
-        "Source": "Form",
-        "Properties": {
-            "$Name": "Screen1",
-            "$Type": "Form",
-            "$Version": "29",
-            "BackgroundColor": screen_props.get('BackgroundColor', '#FFFFFF'),
-            "Title": screen_props.get('Title', 'App'),
-            "$Components": components_list
+    # Create the complete form structure with validation
+    try:
+        # Validate screen properties
+        bg_color = screen_props.get('BackgroundColor', '#FFFFFF')
+        if not isinstance(bg_color, str) or not bg_color.startswith('#'):
+            bg_color = '#FFFFFF'
+        
+        title = screen_props.get('Title', 'App')
+        if not isinstance(title, str):
+            title = 'App'
+        
+        form_structure = {
+            "authURL": ["ai2.appinventor.mit.edu"],
+            "YaVersion": "231",  # Conservative version for compatibility
+            "Source": "Form",
+            "Properties": {
+                "$Name": "Screen1",
+                "$Type": "Form",
+                "$Version": "29",  # Stable version
+                "BackgroundColor": bg_color,
+                "Title": title,
+                "$Components": components_list if components_list else []
+            }
         }
-    }
+    except Exception as e:
+        logger.error(f"Error creating form structure: {e}")
+        # Fallback to minimal structure
+        form_structure = {
+            "authURL": ["ai2.appinventor.mit.edu"],
+            "YaVersion": "231",
+            "Source": "Form",
+            "Properties": {
+                "$Name": "Screen1",
+                "$Type": "Form",
+                "$Version": "29",
+                "BackgroundColor": "#FFFFFF",
+                "Title": "App",
+                "$Components": []
+            }
+        }
     
     scm_content = f"#|\n$JSON\n{json.dumps(form_structure, separators=(',', ':'))}\n|#\n"
     return scm_content
