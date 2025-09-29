@@ -303,7 +303,7 @@ def generate_screen_scm(project_data):
         comp_def = {
             "$Name": comp_name,
             "$Type": comp_type,
-            "$Version": "7"
+            "$Version": "4" if comp_type == "HorizontalArrangement" else "6"
         }
         
         # Add component properties
@@ -320,7 +320,7 @@ def generate_screen_scm(project_data):
         "Properties": {
             "$Name": "Screen1",
             "$Type": "Form",
-            "$Version": "31",
+            "$Version": "29",
             "BackgroundColor": screen_props.get('BackgroundColor', '#FFFFFF'),
             "Title": screen_props.get('Title', 'App'),
             "$Components": components_list
