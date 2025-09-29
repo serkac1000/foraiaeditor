@@ -111,13 +111,13 @@
                     <div class="card mb-3">
                         <div class="card-body">
                             <h5 class="card-title">
-                                <span id="openai-status" class="status-indicator status-disconnected"></span>
-                                OpenAI API
+                                <span id="huggingface-status" class="status-indicator status-disconnected"></span>
+                                Hugging Face API
                             </h5>
                             <div class="mb-3">
-                                <input type="password" id="openai-key" class="form-control" placeholder="Enter OpenAI API Key">
+                                <input type="password" id="huggingface-key" class="form-control" placeholder="Enter Hugging Face API Key">
                             </div>
-                            <button class="btn btn-primary btn-sm" onclick="testApiKey('openai')">
+                            <button class="btn btn-primary btn-sm" onclick="testApiKey('huggingface')">
                                 <i class="fas fa-check me-1"></i>Test Key
                             </button>
                         </div>
@@ -130,7 +130,7 @@
                     <label for="api-select" class="form-label">Select AI API</label>
                     <select id="api-select" class="form-select">
                         <option value="gemini">Gemini (Recommended)</option>
-                        <option value="openai">OpenAI</option>
+                        <option value="huggingface">Hugging Face</option>
                     </select>
                 </div>
                 <div class="col-md-6">
@@ -303,7 +303,7 @@
                 
                 // Update status indicators
                 updateStatusIndicator('gemini', config.has_gemini_key);
-                updateStatusIndicator('openai', config.has_openai_key);
+                updateStatusIndicator('huggingface', config.has_huggingface_key);
                 
                 addLog('Configuration loaded successfully');
             } catch (error) {
@@ -355,7 +355,7 @@
             try {
                 const config = {
                     gemini_api_key: document.getElementById('gemini-key').value,
-                    openai_api_key: document.getElementById('openai-key').value,
+                    huggingface_api_key: document.getElementById('huggingface-key').value,
                     selected_api: document.getElementById('api-select').value,
                     selected_model: document.getElementById('model-select').value
                 };
@@ -372,7 +372,7 @@
                     addLog('Configuration saved successfully ✓', 'success');
                     // Clear password fields for security
                     document.getElementById('gemini-key').value = '';
-                    document.getElementById('openai-key').value = '';
+                    document.getElementById('huggingface-key').value = '';
                     loadConfig(); // Reload to update status
                 } else {
                     addLog('Error saving configuration: ' + result.message, 'error');

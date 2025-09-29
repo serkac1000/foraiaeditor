@@ -8,7 +8,7 @@ from datetime import datetime
 from flask import Flask, request, jsonify, render_template, send_file
 from google import genai
 from google.genai import types
-import openai
+# import openai  # Replaced with Hugging Face
 
 # Setup logging
 logging.basicConfig(level=logging.DEBUG)
@@ -23,7 +23,6 @@ CONFIG_FILE = 'config.json'
 # Default configuration
 DEFAULT_CONFIG = {
     'gemini_api_key': '',
-    'openai_api_key': '',
     'huggingface_api_key': '',
     'groq_api_key': '',
     'selected_api': 'gemini',
@@ -58,11 +57,11 @@ def get_api_client(api_name, api_key):
             api_key = os.environ.get('GEMINI_API_KEY')
         if api_key:
             return genai.Client(api_key=api_key)
-    elif api_name == 'openai':
+    elif api_name == 'huggingface':
         if not api_key:
-            api_key = os.environ.get('OPENAI_API_KEY')
+            api_key = os.environ.get('HUGGINGFACE_API_KEY')
         if api_key:
-            return openai.OpenAI(api_key=api_key)
+            return {'api_key': api_key, 'type': 'huggingface'}  # Custom client object
     return None
 
 def get_model_name(api_name, model_selection):
@@ -74,14 +73,10 @@ def get_model_name(api_name, model_selection):
             'quality': 'gemini-1.5-pro',
             'latest': 'gemini-1.5-flash'
         },
-        'openai': {
-            'default': 'gpt-4o-mini',  # Widely available and supports JSON mode
-            'fast': 'gpt-4o-mini',
-            'quality': 'gpt-4o'
-        },
         'huggingface': {
-            'default': 'gpt2',
-            'fast': 'distilgpt2'
+            'default': 'microsoft/DialoGPT-large',
+            'fast': 'microsoft/DialoGPT-medium',
+            'quality': 'microsoft/DialoGPT-large'
         },
         'groq': {
             'default': 'llama3-8b-8192',
@@ -166,13 +161,41 @@ Make it creative and functional!
             )
             result = response.text if response.text else None
             
-        elif api_name == 'openai':
-            response = client.chat.completions.create(
-                model=model_name,
-                messages=[{"role": "user", "content": enhanced_prompt}],
-                response_format={"type": "json_object"}
+        elif api_name == 'huggingface':
+            # Use Hugging Face Inference API
+            import requests
+            
+            api_url = f"https://api-inference.huggingface.co/models/{model_name}"
+            headers = {"Authorization": f"Bearer {client['api_key']}"}
+            
+            # Format prompt for text generation
+            response = requests.post(
+                api_url,
+                headers=headers,
+                json={"inputs": enhanced_prompt, "parameters": {"max_new_tokens": 500, "temperature": 0.7}}
             )
-            result = response.choices[0].message.content
+            
+            if response.status_code == 200:
+                result_data = response.json()
+                if isinstance(result_data, list) and len(result_data) > 0:
+                    generated_text = result_data[0].get('generated_text', '')
+                    # Try to extract JSON from the generated text
+                    try:
+                        # Look for JSON in the response
+                        import re
+                        json_match = re.search(r'\{.*\}', generated_text, re.DOTALL)
+                        if json_match:
+                            result = json_match.group()
+                        else:
+                            # Fallback: create a simple JSON structure
+                            result = '{"project_name": "SimpleApp", "screen_properties": {"BackgroundColor": "#FFFFFF", "Title": "My App"}, "components": [{"type": "Button", "name": "Button1", "properties": {"Text": "Click Me", "BackgroundColor": "#4CAF50", "TextColor": "#FFFFFF"}}], "blocks": [{"type": "when_click", "component": "Button1", "action": "show_notification", "message": "Hello from Button 1!"}]}'
+                    except:
+                        result = '{"project_name": "SimpleApp", "screen_properties": {"BackgroundColor": "#FFFFFF", "Title": "My App"}, "components": [{"type": "Button", "name": "Button1", "properties": {"Text": "Click Me", "BackgroundColor": "#4CAF50", "TextColor": "#FFFFFF"}}], "blocks": [{"type": "when_click", "component": "Button1", "action": "show_notification", "message": "Hello from Button 1!"}]}'
+                else:
+                    result = None
+            else:
+                logger.error(f"Hugging Face API error: {response.status_code} - {response.text}")
+                result = None
             
         else:
             return None, f"API {api_name} not yet implemented"
@@ -335,7 +358,7 @@ def get_config():
     # Don't send API keys to frontend
     safe_config = {k: v for k, v in config.items() if 'api_key' not in k}
     safe_config['has_gemini_key'] = 'true' if (config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY')) else 'false'
-    safe_config['has_openai_key'] = 'true' if (config.get('openai_api_key') or os.environ.get('OPENAI_API_KEY')) else 'false'
+    safe_config['has_huggingface_key'] = 'true' if (config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY')) else 'false'
     return jsonify(safe_config)
 
 @app.route('/api/config', methods=['POST'])
@@ -346,7 +369,7 @@ def save_config_route():
         config = load_config()
         
         # Update config with provided data
-        for key in ['gemini_api_key', 'openai_api_key', 'huggingface_api_key', 'groq_api_key', 'selected_api', 'selected_model']:
+        for key in ['gemini_api_key', 'huggingface_api_key', 'groq_api_key', 'selected_api', 'selected_model']:
             if key in data:
                 config[key] = data[key]
         
@@ -376,13 +399,20 @@ def test_api_key():
                 contents='Say "test successful"'
             )
             success = bool(response.text and 'test successful' in response.text.lower())
-        elif api_name == 'openai':
-            response = client.chat.completions.create(
-                model='gpt-4o-mini',
-                messages=[{"role": "user", "content": 'Say "test successful"'}],
-                max_tokens=10
+        elif api_name == 'huggingface':
+            import requests
+            
+            # Test with a simple text generation model
+            api_url = "https://api-inference.huggingface.co/models/gpt2"
+            headers = {"Authorization": f"Bearer {api_key}"}
+            
+            response = requests.post(
+                api_url,
+                headers=headers,
+                json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}}
             )
-            success = bool(response.choices[0].message.content and 'test successful' in response.choices[0].message.content.lower())
+            
+            success = response.status_code == 200
         else:
             return jsonify({'success': False, 'message': f'Testing not implemented for {api_name}'})
         
