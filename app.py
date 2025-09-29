@@ -116,7 +116,7 @@ def get_model_name(api_name, model_selection):
             'quality': 'llama3-70b-8192'
         }
     }
-    
+
     logger.debug(f"🔧 Model mapping: '{model_selection}' -> '{model_mapping.get(api_name, {}).get(model_selection, 'unknown')}'")
     return model_mapping.get(api_name, {}).get(model_selection, 'default')
 
@@ -125,18 +125,18 @@ def generate_aia_content(prompt, config):
     try:
         api_name = config.get('selected_api', 'gemini')
         model_selection = config.get('selected_model', 'default')
-        
+
         logger.debug(f"🔍 DEBUG: Selected API = '{api_name}'")
-        
+
         # Enhanced prompt for better AIA generation with RAG
         base_prompt = f"Create a complete MIT App Inventor project for: {prompt}"
-        
+
         # Use RAG to enhance prompt with relevant documentation
         if RAG_AVAILABLE and mit_rag:
             enhanced_prompt = mit_rag.get_enhanced_prompt(base_prompt)
         else:
             enhanced_prompt = base_prompt
-        
+
         enhanced_prompt += f"""
 
 Requirements:
@@ -185,7 +185,7 @@ Make it creative and functional!
         api_key = config.get(f'{api_name}_api_key', '')
         client = get_api_client(api_name, api_key)
         model_name = get_model_name(api_name, model_selection)
-        
+
         if not client:
             return None, f"Failed to initialize {api_name} client. Check API key."
 
@@ -193,7 +193,7 @@ Make it creative and functional!
         if api_name == 'gemini':
             if not GEMINI_AVAILABLE or not client:
                 return None, "Gemini AI is not available. Please install google-generativeai package."
-            
+
             response = client.models.generate_content(
                 model=model_name,
                 contents=enhanced_prompt,
@@ -202,23 +202,23 @@ Make it creative and functional!
                 )
             )
             result = response.text if response.text else None
-            
+
         elif api_name == 'huggingface':
             if not REQUESTS_AVAILABLE:
                 return None, "Requests library is not available. Please install requests package."
-            
+
             # Use Hugging Face Inference API
-            
+
             api_url = f"https://api-inference.huggingface.co/models/{model_name}"
             headers = {"Authorization": f"Bearer {client['api_key']}"}
-            
+
             # Format prompt for text generation
             response = requests.post(
                 api_url,
                 headers=headers,
                 json={"inputs": enhanced_prompt, "parameters": {"max_new_tokens": 500, "temperature": 0.7}}
             )
-            
+
             if response.status_code == 200:
                 result_data = response.json()
                 if isinstance(result_data, list) and len(result_data) > 0:
@@ -240,7 +240,7 @@ Make it creative and functional!
             else:
                 logger.error(f"Hugging Face API error: {response.status_code} - {response.text}")
                 result = None
-            
+
         else:
             return None, f"API {api_name} not yet implemented"
 
@@ -255,7 +255,7 @@ Make it creative and functional!
                 return None, f"Failed to parse AI response as JSON: {e}"
         else:
             return None, "Empty response from AI service"
-            
+
     except Exception as e:
         logger.error(f"Error generating content: {e}")
         return None, str(e)
@@ -265,10 +265,10 @@ def create_aia_file(project_data, project_name="MyApp"):
     try:
         # Create a BytesIO object to store the ZIP file in memory
         zip_buffer = io.BytesIO()
-        
+
         with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zipf:
             # Create basic MIT App Inventor project structure
-            
+
             # 1. Create youngandroidproject/project.properties
             project_properties = f"""main=appinventor.ai_test.{project_name}
 name={project_name}
@@ -277,21 +277,21 @@ source=../src
 build=../build
 """
             zipf.writestr('youngandroidproject/project.properties', project_properties)
-            
+
             # 2. Create src/appinventor/ai_test/{project_name}/Screen1.scm
             screen_scm = generate_screen_scm(project_data)
             zipf.writestr(f'src/appinventor/ai_test/{project_name}/Screen1.scm', screen_scm)
-            
+
             # 3. Create src/appinventor/ai_test/{project_name}/Screen1.bky
             screen_bky = generate_screen_bky(project_data)
             zipf.writestr(f'src/appinventor/ai_test/{project_name}/Screen1.bky', screen_bky)
-            
+
             # 4. Create assets folder (empty for now)
             zipf.writestr('assets/.gitkeep', '')
-            
+
         zip_buffer.seek(0)
         return zip_buffer
-        
+
     except Exception as e:
         logger.error(f"Error creating AIA file: {e}")
         return None
@@ -300,75 +300,75 @@ def generate_screen_scm(project_data):
     """Generate Screen1.scm file content in proper MIT App Inventor format"""
     screen_props = project_data.get('screen_properties', {})
     components = project_data.get('components', [])
-    
+
     # Create components array in proper format
     components_list = []
-    
+
     # Add a Notifier component for notifications
     components_list.append({
         "$Name": "Notifier1",
         "$Type": "Notifier",
-        "$Version": "6"
+        "$Version": "4" # Conservative version
     })
-    
+
     # Add user-defined components with strict validation
     for i, component in enumerate(components):
         if not isinstance(component, dict):
             continue  # Skip invalid components
-            
+
         comp_name = component.get('name', f'Button{i+1}')
         comp_type = component.get('type', 'Button')
         props = component.get('properties', {})
-        
+
         # Ensure valid component name (no special characters)
         import re
         comp_name = re.sub(r'[^A-Za-z0-9]', '', comp_name)
         if not comp_name:
             comp_name = f'Button{i+1}'
-        
-        # Conservative version mapping for maximum compatibility
+
+        # Minimal version mapping for maximum compatibility
         version_mapping = {
-            "HorizontalArrangement": "4",
-            "VerticalArrangement": "4", 
-            "Button": "6",  # Reduced from 7 for better compatibility
-            "Label": "4",   # Reduced from 5 for better compatibility
-            "Canvas": "15", # Reduced from 16 for better compatibility
-            "Notifier": "6",
-            "Image": "4",
-            "TextBox": "4", # Reduced from 5 for better compatibility
-            "Slider": "1",
-            "CheckBox": "2",
-            "Screen": "29",
-            "Form": "29"
+            "HorizontalArrangement": "2",  # Absolute minimum
+            "VerticalArrangement": "2",    # Absolute minimum
+            "Button": "4",                 # Very stable version
+            "Label": "2",                  # Minimal version
+            "Canvas": "10",                # Conservative version
+            "Notifier": "4",               # Conservative
+            "Image": "2",                  # Minimal
+            "TextBox": "2",                # Minimal
+            "Slider": "1",                 # Stays at 1
+            "CheckBox": "1",               # Stays at 1
+            "Screen": "20",                # Much lower for compatibility
+            "Form": "20"                   # Much lower for compatibility
         }
-        
+
         comp_def = {
             "$Name": comp_name,
             "$Type": comp_type,
-            "$Version": version_mapping.get(comp_type, "4")  # Always default to version 4
+            "$Version": version_mapping.get(comp_type, "2")  # Always default to minimal version 2
         }
-        
+
         # Add component properties with validation
         safe_props = {}
         for prop_name, prop_value in props.items():
             # Only add properties that are strings, numbers, or booleans
             if isinstance(prop_value, (str, int, float, bool)):
                 safe_props[prop_name] = prop_value
-        
+
         comp_def.update(safe_props)
         components_list.append(comp_def)
-    
+
     # Create the complete form structure with validation
     try:
         # Validate screen properties
         bg_color = screen_props.get('BackgroundColor', '#FFFFFF')
         if not isinstance(bg_color, str) or not bg_color.startswith('#'):
             bg_color = '#FFFFFF'
-        
+
         title = screen_props.get('Title', 'App')
         if not isinstance(title, str):
             title = 'App'
-        
+
         form_structure = {
             "authURL": ["ai2.appinventor.mit.edu"],
             "YaVersion": "231",  # Conservative version for compatibility
@@ -376,7 +376,7 @@ def generate_screen_scm(project_data):
             "Properties": {
                 "$Name": "Screen1",
                 "$Type": "Form",
-                "$Version": "29",  # Stable version
+                "$Version": "20",  # Stable version
                 "BackgroundColor": bg_color,
                 "Title": title,
                 "$Components": components_list if components_list else []
@@ -392,13 +392,13 @@ def generate_screen_scm(project_data):
             "Properties": {
                 "$Name": "Screen1",
                 "$Type": "Form",
-                "$Version": "29",
+                "$Version": "20",
                 "BackgroundColor": "#FFFFFF",
                 "Title": "App",
                 "$Components": []
             }
         }
-    
+
     scm_content = f"#|\n$JSON\n{json.dumps(form_structure, separators=(',', ':'))}\n|#\n"
     return scm_content
 
@@ -406,23 +406,23 @@ def generate_screen_bky(project_data):
     """Generate Screen1.bky file content (blocks) in proper MIT App Inventor format"""
     blocks = project_data.get('blocks', [])
     components = project_data.get('components', [])
-    
+
     # Start with basic XML structure
     bky_content = '''<xml xmlns="https://developers.google.com/blockly/xml">
 '''
-    
+
     # Add button click blocks with proper MIT App Inventor block types
     y_position = 20
     for block in blocks:
         if block.get('type') == 'when_click':
             component_name = block.get('component', 'Button1')
             message = block.get('message', 'Hello!')
-            
+
             # Generate unique IDs for blocks
             event_id = f"evt_{y_position}"
             call_id = f"call_{y_position}"
             text_id = f"text_{y_position}"
-            
+
             bky_content += f'''  <block type="component_event" id="{event_id}" x="20" y="{y_position}">
     <mutation component_type="Button" instance_name="{component_name}" event_name="Click"></mutation>
     <field name="component_selector">{component_name}</field>
@@ -441,7 +441,7 @@ def generate_screen_bky(project_data):
   </block>
 '''
             y_position += 150
-    
+
     bky_content += '</xml>'
     return bky_content
 
@@ -468,12 +468,12 @@ def save_config_route():
     try:
         data = request.get_json()
         config = load_config()
-        
+
         # Update config with provided data
         for key in ['gemini_api_key', 'huggingface_api_key', 'groq_api_key', 'selected_api', 'selected_model']:
             if key in data:
                 config[key] = data[key]
-        
+
         if save_config(config):
             return jsonify({'success': True, 'message': 'Configuration saved successfully'})
         else:
@@ -488,24 +488,24 @@ def test_api_key():
         data = request.get_json()
         if not data:
             return jsonify({'success': False, 'message': 'No data provided'})
-            
+
         api_name = data.get('api')
         api_key = data.get('key')
-        
+
         if not api_name or not api_key:
             return jsonify({'success': False, 'message': 'API name and key are required'})
-        
+
         logger.debug(f"Testing API key for: {api_name}")
-        
+
         client = get_api_client(api_name, api_key)
         if not client:
             return jsonify({'success': False, 'message': 'Failed to initialize client'})
-        
+
         # Test with a simple request
         if api_name == 'gemini':
             if not GEMINI_AVAILABLE or not client:
                 return jsonify({'success': False, 'message': 'Gemini AI is not available. Please install google-generativeai package.'})
-            
+
             response = client.models.generate_content(
                 model='gemini-2.5-flash',
                 contents='Say "test successful"'
@@ -514,24 +514,24 @@ def test_api_key():
         elif api_name == 'huggingface':
             if not REQUESTS_AVAILABLE:
                 return jsonify({'success': False, 'message': 'Requests library is not available. Please install requests package.'})
-            
+
             # Test with a simple text generation model
             api_url = "https://api-inference.huggingface.co/models/gpt2"
             headers = {"Authorization": f"Bearer {api_key}"}
-            
+
             response = requests.post(
                 api_url,
                 headers=headers,
                 json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}},
                 timeout=30
             )
-            
+
             success = response.status_code == 200
         else:
             return jsonify({'success': False, 'message': f'Testing not implemented for {api_name}'})
-        
+
         return jsonify({'success': success, 'message': 'API key is valid' if success else 'API key test failed'})
-        
+
     except Exception as e:
         logger.error(f"Error in test_api_key: {e}")
         return jsonify({'success': False, 'message': f'API key test failed: {str(e)}'})
@@ -542,41 +542,41 @@ def generate_project():
     try:
         data = request.get_json()
         prompt = data.get('prompt', '')
-        
+
         if not prompt:
             return jsonify({'success': False, 'message': 'Prompt is required'})
-        
+
         config = load_config()
         logger.debug(f"🚀 Starting generation with prompt: {prompt[:50]}...")
-        
+
         # Generate content
         project_data, error = generate_aia_content(prompt, config)
-        
+
         if error:
             return jsonify({'success': False, 'message': error})
-        
+
         if not project_data:
             return jsonify({'success': False, 'message': 'Failed to generate project data'})
-        
+
         # Create AIA file
         project_name = project_data.get('project_name', 'MyApp').replace(' ', '_')
         aia_file = create_aia_file(project_data, project_name)
-        
+
         if not aia_file:
             return jsonify({'success': False, 'message': 'Failed to create AIA file'})
-        
+
         # Convert to base64 for download
         aia_data = base64.b64encode(aia_file.getvalue()).decode('utf-8')
-        
+
         logger.debug(f"✅ Successfully generated AIA file for project: {project_name}")
-        
+
         return jsonify({
             'success': True,
             'project_data': project_data,
             'aia_file': aia_data,
             'filename': f'{project_name}.aia'
         })
-        
+
     except Exception as e:
         logger.error(f"Generation error: {e}")
         return jsonify({'success': False, 'message': str(e)})
@@ -587,14 +587,14 @@ def analyze_project():
     try:
         if 'file' not in request.files:
             return jsonify({'success': False, 'message': 'No file uploaded'})
-        
+
         file = request.files['file']
         if file.filename == '':
             return jsonify({'success': False, 'message': 'No file selected'})
-        
+
         # Read and analyze AIA file
         file_content = file.read()
-        
+
         # Basic analysis - could be enhanced
         analysis = {
             'filename': file.filename,
@@ -603,31 +603,31 @@ def analyze_project():
             'components': [],
             'screens': []
         }
-        
+
         try:
             # Try to extract some basic info from ZIP
             with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zipf:
                 files = zipf.namelist()
                 analysis['files'] = len(files)
-                
+
                 # Look for screen files
                 scm_files = [f for f in files if f.endswith('.scm')]
                 analysis['screens'] = [f.split('/')[-1].replace('.scm', '') for f in scm_files]
-                
+
         except Exception as e:
             logger.error(f"Error analyzing ZIP: {e}")
-        
+
         return jsonify({'success': True, 'analysis': analysis})
-        
+
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
 
 if __name__ == '__main__':
     # Create templates directory if it doesn't exist
     os.makedirs('templates', exist_ok=True)
-    
+
     print("🚀 Starting MIT App Inventor AIA Generator")
     print("📱 Access the app at: http://127.0.0.1:5000")
     print("🔧 Configure your API keys in the web interface")
-    
+
     app.run(host='0.0.0.0', port=5000, debug=True)

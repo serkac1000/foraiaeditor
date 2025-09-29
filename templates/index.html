@@ -29,6 +29,15 @@
         }
         .status-connected { background-color: #28a745; }
         .status-disconnected { background-color: #dc3545; }
+        .status-testing { 
+            background-color: #ffc107; 
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
         .generation-area {
             min-height: 400px;
         }
@@ -119,6 +128,24 @@
                             </div>
                             <button class="btn btn-primary btn-sm" onclick="testApiKey('huggingface')">
                                 <i class="fas fa-check me-1"></i>Test Key
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAG System Status -->
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <span id="rag-status" class="status-indicator status-disconnected"></span>
+                                RAG Documentation System
+                            </h5>
+                            <p class="card-text small">Enhanced prompts with MIT App Inventor documentation</p>
+                            <button class="btn btn-info btn-sm" onclick="testRAGSystem()">
+                                <i class="fas fa-database me-1"></i>Test RAG System
                             </button>
                         </div>
                     </div>
@@ -304,6 +331,7 @@
                 // Update status indicators  
                 updateStatusIndicator('gemini', config.has_gemini_key && config.gemini_available);
                 updateStatusIndicator('huggingface', config.has_huggingface_key && config.huggingface_available);
+                updateStatusIndicator('rag', config.rag_available || false);
                 
                 // Show availability warnings
                 if (!config.gemini_available) {
@@ -319,10 +347,12 @@
             }
         }
 
-        function updateStatusIndicator(api, connected) {
+        function updateStatusIndicator(api, state) {
             const indicator = document.getElementById(api + '-status');
-            if (connected) {
+            if (state === true || state === 'connected') {
                 indicator.className = 'status-indicator status-connected';
+            } else if (state === 'testing') {
+                indicator.className = 'status-indicator status-testing';
             } else {
                 indicator.className = 'status-indicator status-disconnected';
             }
@@ -336,6 +366,10 @@
                 alert('Please enter an API key first');
                 return;
             }
+            
+            // Show testing state
+            updateStatusIndicator(api, 'testing');
+            showLogSection();
             
             try {
                 addLog(`Testing ${api} API key...`);
@@ -355,7 +389,41 @@
                     addLog(`${api} API key test failed: ${result.message}`, 'error');
                 }
             } catch (error) {
+                updateStatusIndicator(api, false);
                 addLog(`Error testing ${api} API key: ${error.message}`, 'error');
+            }
+        }
+
+        async function testRAGSystem() {
+            showLogSection();
+            updateStatusIndicator('rag', 'testing');
+            
+            try {
+                addLog('Testing RAG documentation system...');
+                const response = await fetch('/api/test-rag', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    updateStatusIndicator('rag', true);
+                    addLog(`RAG system test passed ✓`, 'success');
+                    addLog(`Found ${result.docs_count} documentation entries`, 'info');
+                    if (result.test_results) {
+                        result.test_results.forEach(test => {
+                            addLog(`- ${test.query}: ${test.results} results found`, 'info');
+                        });
+                    }
+                } else {
+                    updateStatusIndicator('rag', false);
+                    addLog(`RAG system test failed: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                updateStatusIndicator('rag', false);
+                addLog(`Error testing RAG system: ${error.message}`, 'error');
             }
         }
 
