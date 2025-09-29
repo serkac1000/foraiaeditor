@@ -32,6 +32,16 @@ except ImportError:
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
+# Import RAG system
+try:
+    from rag_system import mit_rag
+    RAG_AVAILABLE = True
+    print("✅ MIT App Inventor RAG system available")
+except ImportError as e:
+    print(f"⚠️  RAG system not available: {e}")
+    RAG_AVAILABLE = False
+    mit_rag = None
+
 app = Flask(__name__)
 app.secret_key = os.environ.get('SESSION_SECRET', 'default-secret-key-change-in-production')
 
@@ -118,9 +128,16 @@ def generate_aia_content(prompt, config):
         
         logger.debug(f"🔍 DEBUG: Selected API = '{api_name}'")
         
-        # Enhanced prompt for better AIA generation
-        enhanced_prompt = f"""
-Create a complete MIT App Inventor project for: {prompt}
+        # Enhanced prompt for better AIA generation with RAG
+        base_prompt = f"Create a complete MIT App Inventor project for: {prompt}"
+        
+        # Use RAG to enhance prompt with relevant documentation
+        if RAG_AVAILABLE and mit_rag:
+            enhanced_prompt = mit_rag.get_enhanced_prompt(base_prompt)
+        else:
+            enhanced_prompt = base_prompt
+        
+        enhanced_prompt += f"""
 
 Requirements:
 - Generate EXACTLY 3-5 interactive buttons with meaningful names
