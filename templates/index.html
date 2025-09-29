@@ -301,9 +301,17 @@
                 document.getElementById('api-select').value = config.selected_api || 'gemini';
                 document.getElementById('model-select').value = config.selected_model || 'default';
                 
-                // Update status indicators
-                updateStatusIndicator('gemini', config.has_gemini_key);
-                updateStatusIndicator('huggingface', config.has_huggingface_key);
+                // Update status indicators  
+                updateStatusIndicator('gemini', config.has_gemini_key && config.gemini_available);
+                updateStatusIndicator('huggingface', config.has_huggingface_key && config.huggingface_available);
+                
+                // Show availability warnings
+                if (!config.gemini_available) {
+                    addLog('⚠️ Gemini API not available. Install google-generativeai package.', 'warning');
+                }
+                if (!config.huggingface_available) {
+                    addLog('⚠️ Hugging Face API not available. Install requests package.', 'warning');
+                }
                 
                 addLog('Configuration loaded successfully');
             } catch (error) {
@@ -521,7 +529,7 @@
         function addLog(message, type = 'info') {
             const logDiv = document.getElementById('generation-log');
             const timestamp = new Date().toLocaleTimeString();
-            const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+            const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
             
             logDiv.innerHTML += `<div class="log-entry">[${timestamp}] ${icon} ${message}</div>`;
             logDiv.scrollTop = logDiv.scrollHeight;

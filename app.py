@@ -6,9 +6,27 @@ import io
 import base64
 from datetime import datetime
 from flask import Flask, request, jsonify, render_template, send_file
-from google import genai
-from google.genai import types
-# import openai  # Replaced with Hugging Face
+
+# Try to import AI libraries with fallbacks
+try:
+    from google import genai
+    from google.genai import types
+    GEMINI_AVAILABLE = True
+    print("✅ Gemini AI available")
+except ImportError as e:
+    print(f"⚠️  Gemini AI not available: {e}")
+    GEMINI_AVAILABLE = False
+    genai = None
+    types = None
+
+try:
+    import requests
+    REQUESTS_AVAILABLE = True
+    print("✅ Requests library available")
+except ImportError:
+    print("⚠️  Requests library not available")
+    REQUESTS_AVAILABLE = False
+    requests = None
 
 # Setup logging
 logging.basicConfig(level=logging.DEBUG)
@@ -53,11 +71,15 @@ def save_config(config):
 def get_api_client(api_name, api_key):
     """Initialize API client based on selection"""
     if api_name == 'gemini':
+        if not GEMINI_AVAILABLE:
+            return None
         if not api_key:
             api_key = os.environ.get('GEMINI_API_KEY')
-        if api_key:
+        if api_key and genai:
             return genai.Client(api_key=api_key)
     elif api_name == 'huggingface':
+        if not REQUESTS_AVAILABLE:
+            return None
         if not api_key:
             api_key = os.environ.get('HUGGINGFACE_API_KEY')
         if api_key:
@@ -152,6 +174,9 @@ Make it creative and functional!
 
         # Generate content based on API
         if api_name == 'gemini':
+            if not GEMINI_AVAILABLE or not client:
+                return None, "Gemini AI is not available. Please install google-generativeai package."
+            
             response = client.models.generate_content(
                 model=model_name,
                 contents=enhanced_prompt,
@@ -162,8 +187,10 @@ Make it creative and functional!
             result = response.text if response.text else None
             
         elif api_name == 'huggingface':
+            if not REQUESTS_AVAILABLE:
+                return None, "Requests library is not available. Please install requests package."
+            
             # Use Hugging Face Inference API
-            import requests
             
             api_url = f"https://api-inference.huggingface.co/models/{model_name}"
             headers = {"Authorization": f"Bearer {client['api_key']}"}
@@ -357,8 +384,10 @@ def get_config():
     config = load_config()
     # Don't send API keys to frontend
     safe_config = {k: v for k, v in config.items() if 'api_key' not in k}
-    safe_config['has_gemini_key'] = 'true' if (config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY')) else 'false'
-    safe_config['has_huggingface_key'] = 'true' if (config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY')) else 'false'
+    safe_config['has_gemini_key'] = 'true' if (GEMINI_AVAILABLE and (config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY'))) else 'false'
+    safe_config['has_huggingface_key'] = 'true' if (REQUESTS_AVAILABLE and (config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY'))) else 'false'
+    safe_config['gemini_available'] = GEMINI_AVAILABLE
+    safe_config['huggingface_available'] = REQUESTS_AVAILABLE
     return jsonify(safe_config)
 
 @app.route('/api/config', methods=['POST'])
@@ -394,13 +423,17 @@ def test_api_key():
         
         # Test with a simple request
         if api_name == 'gemini':
+            if not GEMINI_AVAILABLE or not client:
+                return jsonify({'success': False, 'message': 'Gemini AI is not available. Please install google-generativeai package.'})
+            
             response = client.models.generate_content(
                 model='gemini-1.5-flash',
                 contents='Say "test successful"'
             )
             success = bool(response.text and 'test successful' in response.text.lower())
         elif api_name == 'huggingface':
-            import requests
+            if not REQUESTS_AVAILABLE:
+                return jsonify({'success': False, 'message': 'Requests library is not available. Please install requests package.'})
             
             # Test with a simple text generation model
             api_url = "https://api-inference.huggingface.co/models/gpt2"
