@@ -38,6 +38,11 @@
             50% { opacity: 0.5; }
             100% { opacity: 1; }
         }
+        @keyframes blink {
+            0% { box-shadow: 0 0 5px rgba(255, 193, 7, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 193, 7, 1); }
+            100% { box-shadow: 0 0 5px rgba(255, 193, 7, 0.5); }
+        }
         .generation-area {
             min-height: 400px;
         }
@@ -233,6 +238,7 @@
                         <div id="analysis-result" style="display: none;">
                             <h6>Analysis Result:</h6>
                             <div id="analysis-details"></div>
+                            <div id="format-validation" class="mt-2"></div>
                         </div>
                     </div>
                 </div>
@@ -328,6 +334,14 @@
                 document.getElementById('api-select').value = config.selected_api || 'gemini';
                 document.getElementById('model-select').value = config.selected_model || 'default';
                 
+                // Show masked API keys if they exist
+                if (config.gemini_key_masked) {
+                    document.getElementById('gemini-key').placeholder = `Saved: ${config.gemini_key_masked}`;
+                }
+                if (config.huggingface_key_masked) {
+                    document.getElementById('huggingface-key').placeholder = `Saved: ${config.huggingface_key_masked}`;
+                }
+                
                 // Update status indicators  
                 updateStatusIndicator('gemini', config.has_gemini_key && config.gemini_available);
                 updateStatusIndicator('huggingface', config.has_huggingface_key && config.huggingface_available);
@@ -367,8 +381,10 @@
                 return;
             }
             
-            // Show testing state
+            // Show testing state and add blink effect
             updateStatusIndicator(api, 'testing');
+            keyInput.style.border = '2px solid #ffc107';
+            keyInput.style.animation = 'blink 0.5s linear infinite';
             showLogSection();
             
             try {
@@ -381,16 +397,38 @@
                 
                 const result = await response.json();
                 
+                // Remove blink effect
+                keyInput.style.animation = '';
+                
                 if (result.success) {
                     updateStatusIndicator(api, true);
+                    keyInput.style.border = '2px solid #28a745';
                     addLog(`${api} API key is valid ✓`, 'success');
+                    
+                    // Reset border after 2 seconds
+                    setTimeout(() => {
+                        keyInput.style.border = '';
+                    }, 2000);
                 } else {
                     updateStatusIndicator(api, false);
+                    keyInput.style.border = '2px solid #dc3545';
                     addLog(`${api} API key test failed: ${result.message}`, 'error');
+                    
+                    // Reset border after 2 seconds
+                    setTimeout(() => {
+                        keyInput.style.border = '';
+                    }, 2000);
                 }
             } catch (error) {
+                keyInput.style.animation = '';
+                keyInput.style.border = '2px solid #dc3545';
                 updateStatusIndicator(api, false);
                 addLog(`Error testing ${api} API key: ${error.message}`, 'error');
+                
+                // Reset border after 2 seconds
+                setTimeout(() => {
+                    keyInput.style.border = '';
+                }, 2000);
             }
         }
 
@@ -446,9 +484,17 @@
                 
                 if (result.success) {
                     addLog('Configuration saved successfully ✓', 'success');
-                    // Clear password fields for security
-                    document.getElementById('gemini-key').value = '';
-                    document.getElementById('huggingface-key').value = '';
+                    // Only clear fields if they were just entered (not saved keys)
+                    const geminiField = document.getElementById('gemini-key');
+                    const hfField = document.getElementById('huggingface-key');
+                    
+                    if (geminiField.value && !geminiField.placeholder.includes('Saved:')) {
+                        geminiField.value = '';
+                    }
+                    if (hfField.value && !hfField.placeholder.includes('Saved:')) {
+                        hfField.value = '';
+                    }
+                    
                     loadConfig(); // Reload to update status
                 } else {
                     addLog('Error saving configuration: ' + result.message, 'error');
@@ -567,14 +613,33 @@
                 
                 if (result.success) {
                     const analysisDiv = document.getElementById('analysis-details');
+                    const formatDiv = document.getElementById('format-validation');
                     const analysis = result.analysis;
                     
                     analysisDiv.innerHTML = `
                         <strong>Filename:</strong> ${analysis.filename}<br>
                         <strong>Size:</strong> ${(analysis.size / 1024).toFixed(2)} KB<br>
                         <strong>Files:</strong> ${analysis.files || 'Unknown'}<br>
-                        <strong>Screens:</strong> ${analysis.screens.join(', ') || 'None found'}
+                        <strong>Screens:</strong> ${analysis.screens.join(', ') || 'None found'}<br>
+                        <strong>Components:</strong> ${analysis.components.join(', ') || 'None found'}
                     `;
+                    
+                    // Format validation display
+                    if (analysis.is_valid_aia) {
+                        formatDiv.innerHTML = `
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle"></i> Valid MIT App Inventor format
+                            </div>
+                        `;
+                    } else {
+                        const issues = analysis.format_issues.map(issue => `<li>${issue}</li>`).join('');
+                        formatDiv.innerHTML = `
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i> Format issues found:
+                                <ul class="mb-0 mt-2">${issues}</ul>
+                            </div>
+                        `;
+                    }
                     
                     document.getElementById('analysis-result').style.display = 'block';
                     addLog('Analysis completed ✓', 'success');

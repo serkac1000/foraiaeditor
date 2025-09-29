@@ -454,12 +454,20 @@ def index():
 def get_config():
     """Get current configuration"""
     config = load_config()
-    # Don't send API keys to frontend
+    # Don't send full API keys to frontend, but show masked versions
     safe_config = {k: v for k, v in config.items() if 'api_key' not in k}
-    safe_config['has_gemini_key'] = 'true' if (GEMINI_AVAILABLE and (config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY'))) else 'false'
-    safe_config['has_huggingface_key'] = 'true' if (REQUESTS_AVAILABLE and (config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY'))) else 'false'
+    
+    # Show masked API keys if they exist
+    gemini_key = config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY')
+    hf_key = config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY')
+    
+    safe_config['has_gemini_key'] = 'true' if (GEMINI_AVAILABLE and gemini_key) else 'false'
+    safe_config['has_huggingface_key'] = 'true' if (REQUESTS_AVAILABLE and hf_key) else 'false'
+    safe_config['gemini_key_masked'] = f"{'*' * (len(gemini_key) - 8)}{gemini_key[-8:]}" if gemini_key and len(gemini_key) > 8 else ""
+    safe_config['huggingface_key_masked'] = f"{'*' * (len(hf_key) - 8)}{hf_key[-8:]}" if hf_key and len(hf_key) > 8 else ""
     safe_config['gemini_available'] = GEMINI_AVAILABLE
     safe_config['huggingface_available'] = REQUESTS_AVAILABLE
+    safe_config['rag_available'] = RAG_AVAILABLE
     return jsonify(safe_config)
 
 @app.route('/api/config', methods=['POST'])
@@ -581,6 +589,37 @@ def generate_project():
         logger.error(f"Generation error: {e}")
         return jsonify({'success': False, 'message': str(e)})
 
+@app.route('/api/test-rag', methods=['POST'])
+def test_rag_system():
+    """Test RAG system functionality"""
+    try:
+        if not RAG_AVAILABLE or not mit_rag:
+            return jsonify({'success': False, 'message': 'RAG system not available'})
+        
+        # Test basic functionality
+        test_queries = ['button click', 'canvas drawing', 'color properties']
+        test_results = []
+        
+        for query in test_queries:
+            results = mit_rag.search_documentation(query, max_results=3)
+            test_results.append({
+                'query': query,
+                'results': len(results)
+            })
+        
+        docs_count = len(mit_rag.documentation)
+        
+        return jsonify({
+            'success': True,
+            'message': 'RAG system is working',
+            'docs_count': docs_count,
+            'test_results': test_results
+        })
+        
+    except Exception as e:
+        logger.error(f"RAG test error: {e}")
+        return jsonify({'success': False, 'message': str(e)})
+
 @app.route('/api/analyze', methods=['POST'])
 def analyze_project():
     """Analyze uploaded AIA project"""
@@ -595,27 +634,65 @@ def analyze_project():
         # Read and analyze AIA file
         file_content = file.read()
 
-        # Basic analysis - could be enhanced
+        # Enhanced analysis with format validation
         analysis = {
             'filename': file.filename,
             'size': len(file_content),
             'type': 'MIT App Inventor Project',
             'components': [],
-            'screens': []
+            'screens': [],
+            'is_valid_aia': False,
+            'format_issues': []
         }
 
         try:
-            # Try to extract some basic info from ZIP
+            # Try to extract and validate AIA structure
             with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zipf:
                 files = zipf.namelist()
                 analysis['files'] = len(files)
 
-                # Look for screen files
+                # Check for required AIA structure
+                has_project_props = any('project.properties' in f for f in files)
+                has_src_folder = any(f.startswith('src/') for f in files)
                 scm_files = [f for f in files if f.endswith('.scm')]
+                bky_files = [f for f in files if f.endswith('.bky')]
+                
                 analysis['screens'] = [f.split('/')[-1].replace('.scm', '') for f in scm_files]
+                analysis['has_project_props'] = has_project_props
+                analysis['has_src_folder'] = has_src_folder
+                analysis['scm_files'] = len(scm_files)
+                analysis['bky_files'] = len(bky_files)
+                
+                # Validate MIT App Inventor format
+                if not has_project_props:
+                    analysis['format_issues'].append('Missing project.properties file')
+                if not has_src_folder:
+                    analysis['format_issues'].append('Missing src/ folder')
+                if len(scm_files) == 0:
+                    analysis['format_issues'].append('No screen (.scm) files found')
+                if len(bky_files) == 0:
+                    analysis['format_issues'].append('No blocks (.bky) files found')
+                
+                # Try to read a screen file for component analysis
+                if scm_files:
+                    try:
+                        scm_content = zipf.read(scm_files[0]).decode('utf-8')
+                        if '$JSON' in scm_content:
+                            # Extract JSON part
+                            json_start = scm_content.find('{')
+                            json_end = scm_content.rfind('}') + 1
+                            if json_start != -1 and json_end != -1:
+                                scm_json = json.loads(scm_content[json_start:json_end])
+                                components = scm_json.get('Properties', {}).get('$Components', [])
+                                analysis['components'] = [comp.get('$Name', 'Unknown') for comp in components if isinstance(comp, dict)]
+                    except Exception as e:
+                        analysis['format_issues'].append(f'Error reading screen file: {str(e)}')
+                
+                analysis['is_valid_aia'] = len(analysis['format_issues']) == 0
 
         except Exception as e:
             logger.error(f"Error analyzing ZIP: {e}")
+            analysis['format_issues'].append(f'Invalid ZIP file: {str(e)}')
 
         return jsonify({'success': True, 'analysis': analysis})
 
