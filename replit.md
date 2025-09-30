@@ -8,6 +8,17 @@ This is a web-based application that generates MIT App Inventor AIA project file
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+**September 30, 2025 - Replit Environment Setup**
+- Fixed critical syntax error in `app.py` escape_xml function (HTML entities were malformed)
+- Removed hardcoded API keys from `config.json` for security
+- Updated `.gitignore` to protect sensitive configuration files and added Python-specific patterns
+- Created `main.py` entry point for Gunicorn WSGI server
+- Configured Flask workflow to run on port 5000 with webview output
+- Configured deployment settings for autoscale deployment target
+- Verified application runs successfully with all AI services available (Gemini AI, Requests, RAG system with 29 documentation entries)
+
 ## System Architecture
 
 ### Frontend Architecture
