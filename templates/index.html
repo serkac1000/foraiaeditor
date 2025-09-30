@@ -199,6 +199,15 @@
                         </div>
 
                         <div class="mb-4">
+                            <label for="design-image-input" class="form-label">
+                                <i class="fas fa-image me-1"></i>
+                                Upload Design Image (Optional)
+                            </label>
+                            <input type="file" id="design-image-input" class="form-control" accept="image/*">
+                            <small class="form-text text-muted">Upload an image with button designs. The AI will recognize and build the design from your image.</small>
+                        </div>
+
+                        <div class="mb-4">
                             <button id="generate-btn" class="btn btn-primary btn-lg" onclick="generateProject()">
                                 <i class="fas fa-rocket me-2"></i>
                                 Generate AIA Project
@@ -551,11 +560,24 @@
             addLog('Starting project generation...');
             addLog(`Prompt: ${prompt}`);
             
+            const imageInput = document.getElementById('design-image-input');
+            const imageFile = imageInput.files[0];
+            
+            if (imageFile) {
+                addLog(`Design image detected: ${imageFile.name}`);
+                addLog('AI will analyze the image to recognize button designs and colors');
+            }
+            
             try {
+                const formData = new FormData();
+                formData.append('prompt', prompt);
+                if (imageFile) {
+                    formData.append('image', imageFile);
+                }
+                
                 const response = await fetch('/api/generate', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({prompt: prompt})
+                    body: formData
                 });
                 
                 const result = await response.json();

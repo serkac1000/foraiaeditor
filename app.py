@@ -680,17 +680,22 @@ def test_api_key():
 def generate_project():
     """Generate AIA project"""
     try:
-        data = request.get_json()
-        prompt = data.get('prompt', '')
+        prompt = request.form.get('prompt', '')
+        image = request.files.get('image')
 
         if not prompt:
             return jsonify({'success': False, 'message': 'Prompt is required'})
 
         config = load_config()
         logger.debug(f"🚀 Starting generation with prompt: {prompt[:50]}...")
+        
+        image_data = None
+        if image:
+            logger.debug(f"📷 Image uploaded: {image.filename}")
+            image_data = {"mime_type": image.mimetype, "data": image.read()}
 
-        # Generate content
-        project_data, error = generate_aia_content(prompt, config)
+        # Generate content with image if provided
+        project_data, error = generate_aia_content(prompt, config, image_data)
 
         if error:
             return jsonify({'success': False, 'message': error})
