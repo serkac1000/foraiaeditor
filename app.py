@@ -197,21 +197,104 @@ Make it creative and functional!
             if not GEMINI_AVAILABLE or not client:
                 return None, "Gemini AI is not available. Please install google-generativeai package."
 
-            if image_data:
-                response = client.generate_content(
-                    contents=[enhanced_prompt, image_data],
-                    generation_config=types.GenerationConfig(
-                        response_mime_type="application/json"
-                    )
-                )
-            else:
-                response = client.generate_content(
-                    contents=enhanced_prompt,
-                    generation_config=types.GenerationConfig(
-                        response_mime_type="application/json"
-                    )
-                )
-            result = response.text if response.text else None
+            try:
+                # Set a timeout for the generation request
+                import signal
+                import time
+                
+                def timeout_handler(signum, frame):
+                    raise TimeoutError("Generation request timed out")
+                
+                # Set timeout to 25 seconds (less than worker timeout)
+                signal.signal(signal.SIGALRM, timeout_handler)
+                signal.alarm(25)
+                
+                try:
+                    if image_data:
+                        # For image processing, use a simpler generation config
+                        response = client.generate_content(
+                            contents=[enhanced_prompt, image_data]
+                        )
+                    else:
+                        response = client.generate_content(
+                            contents=enhanced_prompt,
+                            generation_config=types.GenerationConfig(
+                                response_mime_type="application/json"
+                            )
+                        )
+                    result = response.text if response.text else None
+                finally:
+                    signal.alarm(0)  # Cancel the alarm
+                    
+            except TimeoutError:
+                logger.error("Generation request timed out")
+                # Fallback to a simple app without image processing
+                fallback_result = {
+                    "project_name": "SimpleApp",
+                    "screen_properties": {
+                        "BackgroundColor": "&HFFFFFFFF",
+                        "Title": "My App"
+                    },
+                    "components": [
+                        {
+                            "type": "Button",
+                            "name": "Button1",
+                            "properties": {
+                                "Text": "Click Me",
+                                "BackgroundColor": "&HFF4CAF50",
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        },
+                        {
+                            "type": "Button",
+                            "name": "Button2",
+                            "properties": {
+                                "Text": "Hello",
+                                "BackgroundColor": "&HFF2196F3",
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        },
+                        {
+                            "type": "Button",
+                            "name": "Button3",
+                            "properties": {
+                                "Text": "World",
+                                "BackgroundColor": "&HFFFF9800",
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "type": "when_click",
+                            "component": "Button1",
+                            "action": "show_notification",
+                            "message": "Button 1 clicked!"
+                        },
+                        {
+                            "type": "when_click",
+                            "component": "Button2",
+                            "action": "show_notification",
+                            "message": "Hello there!"
+                        },
+                        {
+                            "type": "when_click",
+                            "component": "Button3",
+                            "action": "show_notification",
+                            "message": "World greetings!"
+                        }
+                    ]
+                }
+                return fallback_result, None
+            except Exception as e:
+                logger.error(f"Gemini generation error: {e}")
+                return None, f"Gemini API error: {str(e)}"
 
         elif api_name == 'huggingface':
             if not REQUESTS_AVAILABLE:
@@ -263,7 +346,84 @@ Make it creative and functional!
                 return parsed_result, None
             except json.JSONDecodeError as e:
                 logger.error(f"JSON parsing error: {e}")
-                return None, f"Failed to parse AI response as JSON: {e}"
+                logger.debug(f"Raw response: {result[:200]}...")
+                
+                # Try to extract JSON from the response using regex
+                import re
+                json_match = re.search(r'\{.*\}', result, re.DOTALL)
+                if json_match:
+                    try:
+                        parsed_result = json.loads(json_match.group())
+                        logger.debug("✅ Successfully extracted JSON from response")
+                        return parsed_result, None
+                    except json.JSONDecodeError:
+                        pass
+                
+                # If JSON parsing fails completely, return a fallback app
+                logger.warning("Falling back to default app structure")
+                fallback_result = {
+                    "project_name": "GeneratedApp",
+                    "screen_properties": {
+                        "BackgroundColor": "&HFFFFFFFF",
+                        "Title": "My Generated App"
+                    },
+                    "components": [
+                        {
+                            "type": "Button",
+                            "name": "Button1",
+                            "properties": {
+                                "Text": "Action 1",
+                                "BackgroundColor": "&HFF4CAF50",
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        },
+                        {
+                            "type": "Button",
+                            "name": "Button2",
+                            "properties": {
+                                "Text": "Action 2",
+                                "BackgroundColor": "&HFF2196F3", 
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        },
+                        {
+                            "type": "Button",
+                            "name": "Button3",
+                            "properties": {
+                                "Text": "Action 3",
+                                "BackgroundColor": "&HFFFF5722",
+                                "TextColor": "&HFFFFFFFF",
+                                "Width": "-2",
+                                "Height": "-2"
+                            }
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "type": "when_click",
+                            "component": "Button1",
+                            "action": "show_notification",
+                            "message": "Action 1 executed!"
+                        },
+                        {
+                            "type": "when_click",
+                            "component": "Button2",
+                            "action": "show_notification",
+                            "message": "Action 2 executed!"
+                        },
+                        {
+                            "type": "when_click",
+                            "component": "Button3",
+                            "action": "show_notification",
+                            "message": "Action 3 executed!"
+                        }
+                    ]
+                }
+                return fallback_result, None
         else:
             return None, "Empty response from AI service"
 

@@ -8,7 +8,7 @@ channel = "stable-25_05"
 packages = ["openssl", "postgresql"]
 
 [workflows]
-runButton = "Project"
+runButton = "Flask Server Extended"
 
 [[workflows.workflow]]
 name = "Project"
@@ -39,6 +39,15 @@ mode = "sequential"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "python app.py"
+
+[[workflows.workflow]]
+name = "Flask Server Extended"
+author = 48147078
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "gunicorn --bind 0.0.0.0:5000 --reuse-port --reload --timeout 60 main:app"
 
 [[ports]]
 localPort = 5000
