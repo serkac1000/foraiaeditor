@@ -10,13 +10,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**September 30, 2025 - Replit Environment Setup**
+**September 30, 2025 - Replit Environment Setup & Image Upload Feature**
 - Fixed critical syntax error in `app.py` escape_xml function (HTML entities were malformed)
 - Removed hardcoded API keys from `config.json` for security
 - Updated `.gitignore` to protect sensitive configuration files and added Python-specific patterns
 - Created `main.py` entry point for Gunicorn WSGI server
 - Configured Flask workflow to run on port 5000 with webview output
 - Configured deployment settings for autoscale deployment target
+- **Added image upload feature**: Users can now upload design images with button layouts, and the AI will recognize and build the design from the image
+- Updated `/api/generate` endpoint to handle multipart form data with image uploads
+- Enhanced frontend with image upload field and improved user feedback
 - Verified application runs successfully with all AI services available (Gemini AI, Requests, RAG system with 29 documentation entries)
 
 ## System Architecture
