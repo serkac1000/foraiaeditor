@@ -87,7 +87,8 @@ def get_api_client(api_name, api_key, model_name):
             api_key = os.environ.get('GEMINI_API_KEY')
         if api_key and genai:
             genai.configure(api_key=api_key)
-            return genai.GenerativeModel(model_name)
+            # Add timeout to the model generation call
+            return genai.GenerativeModel(model_name, generation_config={"timeout": 120}) # 120 seconds timeout
     elif api_name == 'huggingface':
         if not REQUESTS_AVAILABLE:
             return None
@@ -226,7 +227,8 @@ Make it creative and functional!
             response = requests.post(
                 api_url,
                 headers=headers,
-                json={"inputs": enhanced_prompt, "parameters": {"max_new_tokens": 500, "temperature": 0.7}}
+                json={"inputs": enhanced_prompt, "parameters": {"max_new_tokens": 500, "temperature": 0.7}},
+                timeout=120 # Add timeout for Hugging Face requests
             )
 
             if response.status_code == 200:
@@ -341,6 +343,8 @@ def create_aia_file(project_data, project_name="MyApp", original_aia=None, bky_c
                 # Copy all files from the original AIA, except for the screen we are editing
                 with zipfile.ZipFile(io.BytesIO(original_aia), 'r') as original_zip:
                     for item in original_zip.infolist():
+                        # Avoid overwriting Screen1.scm and Screen1.bky if they exist in the original
+                        # and we are regenerating them.
                         if not item.filename.endswith('Screen1.scm') and not item.filename.endswith('Screen1.bky'):
                             zipf.writestr(item, original_zip.read(item.filename))
 
@@ -368,7 +372,7 @@ source=../src
 build=../build
 """
                 zipf.writestr('youngandroidproject/project.properties', project_properties)
-            
+
             # Add image to assets if an Image component was generated
             if image_data:
                 has_image_component = any(c.get('type') == 'Image' for c in project_data.get('components', []))
@@ -511,7 +515,7 @@ def generate_screen_scm(project_data):
 def generate_screen_bky(project_data):
     """Generate Screen1.bky file content (blocks) in proper MIT App Inventor format"""
     blocks = project_data.get('blocks', [])
-    
+
     def escape_xml(text):
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&apos;")
 
@@ -522,7 +526,7 @@ def generate_screen_bky(project_data):
         if block.get('type') == 'when_click':
             component_name = block.get('component', 'Button1')
             action = block.get('action', 'show_notification')
-            
+
             if action == 'show_notification':
                 message = block.get('message', 'Hello!')
                 event_id, call_id, text_id = f"evt_{y_position}", f"call_{y_position}", f"text_{y_position}"
@@ -547,12 +551,12 @@ def generate_screen_bky(project_data):
             elif action == 'set_property':
                 target_property_full = block.get('target_property', 'Screen1.BackgroundColor')
                 target_value = block.get('target_value', '&HFF000000')
-                
+
                 if '.' in target_property_full:
                     target_component, target_property = target_property_full.rsplit('.', 1)
                 else:
                     target_component, target_property = "Screen1", target_property_full
-                    
+
                 event_id, set_prop_id, value_block_id = f"evt_{y_position}", f"setprop_{y_position}", f"value_{y_position}"
 
                 bky_content += f'''  <block type="component_event" id="{event_id}" x="20" y="{y_position}">
@@ -589,11 +593,11 @@ def get_config():
     config = load_config()
     # Don't send full API keys to frontend, but show masked versions
     safe_config = {k: v for k, v in config.items() if 'api_key' not in k}
-    
+
     # Show masked API keys if they exist
     gemini_key = config.get('gemini_api_key') or os.environ.get('GEMINI_API_KEY')
     hf_key = config.get('huggingface_api_key') or os.environ.get('HUGGINGFACE_API_KEY')
-    
+
     safe_config['has_gemini_key'] = 'true' if (GEMINI_AVAILABLE and gemini_key) else 'false'
     safe_config['has_huggingface_key'] = 'true' if (REQUESTS_AVAILABLE and hf_key) else 'false'
     safe_config['gemini_key_masked'] = f"{'*' * (len(gemini_key) - 8)}{gemini_key[-8:]}" if gemini_key and len(gemini_key) > 8 else ""
@@ -638,7 +642,8 @@ def test_api_key():
 
         logger.debug(f"Testing API key for: {api_name}")
 
-        client = get_api_client(api_name, api_key, 'gemini-1.5-flash')
+        # Use the 'fast' model for testing to ensure quick response
+        client = get_api_client(api_name, api_key, get_model_name(api_name, 'fast'))
         if not client:
             return jsonify({'success': False, 'message': 'Failed to initialize client'})
 
@@ -647,30 +652,43 @@ def test_api_key():
             if not GEMINI_AVAILABLE or not client:
                 return jsonify({'success': False, 'message': 'Gemini AI is not available. Please install google-generativeai package.'})
 
-            response = client.generate_content(
-                contents='Say "test successful"'
-            )
-            success = bool(response.text and 'test successful' in response.text.lower())
+            try:
+                response = client.generate_content(
+                    contents='Say "test successful"'
+                )
+                success = bool(response.text and 'test successful' in response.text.lower())
+            except Exception as e:
+                logger.error(f"Gemini API test error: {e}")
+                success = False
+                message = str(e)
         elif api_name == 'huggingface':
             if not REQUESTS_AVAILABLE:
                 return jsonify({'success': False, 'message': 'Requests library is not available. Please install requests package.'})
 
             # Test with a simple text generation model
-            api_url = "https://api-inference.huggingface.co/models/gpt2"
+            api_url = "https://api-inference.huggingface.co/models/gpt2" # Using a common, small model for testing
             headers = {"Authorization": f"Bearer {api_key}"}
 
-            response = requests.post(
-                api_url,
-                headers=headers,
-                json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}},
-                timeout=30
-            )
-
-            success = response.status_code == 200
+            try:
+                response = requests.post(
+                    api_url,
+                    headers=headers,
+                    json={"inputs": "Hello", "parameters": {"max_new_tokens": 5}},
+                    timeout=30 # Timeout for the Hugging Face request
+                )
+                success = response.status_code == 200
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Hugging Face API test request error: {e}")
+                success = False
+                message = str(e)
+            except Exception as e:
+                logger.error(f"Hugging Face API test error: {e}")
+                success = False
+                message = str(e)
         else:
             return jsonify({'success': False, 'message': f"Testing not implemented for {api_name}"})
 
-        return jsonify({'success': success, 'message': 'API key is valid' if success else 'API key test failed'})
+        return jsonify({'success': success, 'message': 'API key is valid' if success else f'API key test failed: {message}'})
 
     except Exception as e:
         logger.error(f"Error in test_api_key: {e}")
@@ -688,7 +706,7 @@ def generate_project():
 
         config = load_config()
         logger.debug(f"🚀 Starting generation with prompt: {prompt[:50]}...")
-        
+
         image_data = None
         if image:
             logger.debug(f"📷 Image uploaded: {image.filename}")
@@ -732,27 +750,27 @@ def test_rag_system():
     try:
         if not RAG_AVAILABLE or not mit_rag:
             return jsonify({'success': False, 'message': 'RAG system not available'})
-        
+
         # Test basic functionality
         test_queries = ['button click', 'canvas drawing', 'color properties']
         test_results = []
-        
+
         for query in test_queries:
             results = mit_rag.search_documentation(query, max_results=3)
             test_results.append({
                 'query': query,
                 'results': len(results)
             })
-        
+
         docs_count = len(mit_rag.documentation)
-        
+
         return jsonify({
             'success': True,
             'message': 'RAG system is working',
             'docs_count': docs_count,
             'test_results': test_results
         })
-        
+
     except Exception as e:
         logger.error(f"RAG test error: {e}")
         return jsonify({'success': False, 'message': str(e)})
@@ -794,13 +812,13 @@ def analyze_project():
                 has_src_folder = any(f.startswith('src/') for f in files)
                 scm_files = [f for f in files if f.endswith('.scm')]
                 bky_files = [f for f in files if f.endswith('.bky')]
-                
+
                 analysis['screens'] = [f.split('/')[-1].replace('.scm', '') for f in scm_files]
                 analysis['has_project_props'] = has_project_props
                 analysis['has_src_folder'] = has_src_folder
                 analysis['scm_files'] = len(scm_files)
                 analysis['bky_files'] = len(bky_files)
-                
+
                 # Validate MIT App Inventor format
                 if not has_project_props:
                     analysis['format_issues'].append('Missing project.properties file')
@@ -810,7 +828,7 @@ def analyze_project():
                     analysis['format_issues'].append('No screen (.scm) files found')
                 if len(bky_files) == 0:
                     analysis['format_issues'].append('No blocks (.bky) files found')
-                
+
                 # Try to read a screen file for component analysis
                 if scm_files:
                     try:
@@ -825,7 +843,7 @@ def analyze_project():
                                 analysis['components'] = [comp.get('$Name', 'Unknown') for comp in components if isinstance(comp, dict)]
                     except Exception as e:
                         analysis['format_issues'].append(f"Error reading screen file: {str(e)}")
-                
+
                 # Try to read the blocks file for block analysis
                 if bky_files:
                     try:
@@ -868,7 +886,7 @@ def analyze_project():
                     except Exception as e:
                         analysis['format_issues'].append(f"Error reading blocks (.bky) file: {str(e)}")
 
-                
+
                 analysis['is_valid_aia'] = len(analysis['format_issues']) == 0
 
         except Exception as e:
@@ -901,13 +919,13 @@ def edit_project():
         parsed_project_data, bky_content, project_name = parse_aia_file(io.BytesIO(original_aia_bytes))
         if not parsed_project_data:
             return jsonify({'success': False, 'message': f"Error parsing AIA file: {project_name}"})
-    
+
         # Generate new components based on prompt and image
         config = load_config()
         image_data = None
         if image:
             image_data = {"mime_type": image.mimetype, "data": image.read()}
-        
+
         new_project_data, error = generate_aia_additions_for_edit(prompt, config, image_data)
 
         if error:
