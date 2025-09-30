@@ -1,5 +1,5 @@
 {
-  "gemini_api_key": "AIzaSyA7-4nFgJyoyp2ONTvOa5cuzWH-EuTJenM",
+  "gemini_api_key": "Generation Log: [4:05:18 PM] \u2139\ufe0f Starting project generation... [4:05:18 PM] \u2139\ufe0f Prompt: build app with name AI Taining and add 3 buttons.Design from image [4:05:18 PM] \u2139\ufe0f Design image detected: gui.jpg [4:05:18 PM] \u2139\ufe0f AI will analyze the image to recognize button designs and colors [4:05:49 PM] \u274c Error generating project: Failed to execute 'json' on 'Response': Unexpected token '<', \" <\"... is not valid JSON",
   "huggingface_api_key": "",
   "groq_api_key": "",
   "selected_api": "gemini",
