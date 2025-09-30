@@ -87,8 +87,7 @@ def get_api_client(api_name, api_key, model_name):
             api_key = os.environ.get('GEMINI_API_KEY')
         if api_key and genai:
             genai.configure(api_key=api_key)
-            # Add timeout to the model generation call
-            return genai.GenerativeModel(model_name, generation_config={"timeout": 120}) # 120 seconds timeout
+            return genai.GenerativeModel(model_name)
     elif api_name == 'huggingface':
         if not REQUESTS_AVAILABLE:
             return None
