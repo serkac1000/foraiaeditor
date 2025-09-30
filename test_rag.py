@@ -1,68 +1,57 @@
-
-#!/usr/bin/env python3
-"""
-Test script for MIT App Inventor RAG system
-"""
-
+import unittest
+from unittest.mock import patch, MagicMock
+import json
 from rag_system import MITAppInventorRAG
+from app import app
 
-def test_rag_search():
-    """Test RAG search functionality"""
-    rag = MITAppInventorRAG()
-    
-    test_queries = [
-        "button click",
-        "canvas drawing",
-        "color properties",
-        "layout arrangement",
-        "text input"
-    ]
-    
-    print("🧪 Testing RAG search functionality...")
-    print("=" * 50)
-    
-    for query in test_queries:
-        print(f"\n🔍 Query: '{query}'")
-        results = rag.search_documentation(query, max_results=3)
-        
-        if results:
-            for i, doc in enumerate(results, 1):
-                print(f"  {i}. {doc['title']} ({doc['category']} > {doc.get('subcategory', 'General')})")
-                print(f"     {doc['content'][:100]}...")
-        else:
-            print("  No results found")
+class TestRAGSystem(unittest.TestCase):
 
-def test_prompt_enhancement():
-    """Test prompt enhancement with RAG"""
-    rag = MITAppInventorRAG()
-    
-    test_prompts = [
-        "Create a simple calculator app",
-        "Build a drawing app with canvas",
-        "Make a quiz app with buttons",
-        "Create a colorful button interface"
-    ]
-    
-    print("\n🚀 Testing prompt enhancement...")
-    print("=" * 50)
-    
-    for prompt in test_prompts:
-        print(f"\n📝 Original: {prompt}")
-        enhanced = rag.get_enhanced_prompt(prompt)
-        
-        if len(enhanced) > len(prompt):
-            print("✅ Enhanced with documentation context")
-            # Show first few lines of enhancement
-            lines = enhanced.split('\n')
-            for line in lines[:5]:
-                if line.strip():
-                    print(f"   {line}")
-            if len(lines) > 5:
-                print("   ...")
-        else:
-            print("ℹ️  No relevant documentation found")
+    def setUp(self):
+        """Set up for tests"""
+        self.rag = MITAppInventorRAG()
+        self.app = app.test_client()
+
+    def test_rag_search(self):
+        """Test RAG search functionality"""
+        results = self.rag.search_documentation("button click", max_results=3)
+        self.assertIsInstance(results, list)
+        self.assertGreater(len(results), 0)
+        self.assertIn('title', results[0])
+
+    def test_prompt_enhancement(self):
+        """Test prompt enhancement with RAG"""
+        original_prompt = "How do I use a button?"
+        enhanced = self.rag.get_enhanced_prompt(original_prompt)
+        self.assertGreater(len(enhanced), len(original_prompt))
+        self.assertIn("MIT App Inventor Documentation Context", enhanced)
+
+    @patch('app.get_api_client')
+    def test_gemini_api_call(self, mock_get_api_client):
+        """Test the Gemini API call through the Flask app"""
+        # Mock the Gemini client and its response
+        mock_client = MagicMock()
+        mock_model = MagicMock()
+        mock_response = MagicMock()
+        mock_response.text = '{"project_name": "TestApp", "components": [], "blocks": []}'
+        mock_model.generate_content.return_value = mock_response
+        mock_get_api_client.return_value = mock_model
+
+        # Mock the config
+        with patch('app.load_config') as mock_load_config:
+            mock_load_config.return_value = {
+                'selected_api': 'gemini',
+                'gemini_api_key': 'test_key',
+                'selected_model': 'default'
+            }
+
+            response = self.app.post('/api/generate',
+                                     data=json.dumps({'prompt': 'test prompt'}),
+                                     content_type='application/json')
+
+            self.assertEqual(response.status_code, 200)
+            data = json.loads(response.data)
+            self.assertTrue(data['success'])
+            self.assertEqual(data['project_data']['project_name'], 'TestApp')
 
 if __name__ == "__main__":
-    test_rag_search()
-    test_prompt_enhancement()
-    print("\n✅ RAG testing complete!")
+    unittest.main()

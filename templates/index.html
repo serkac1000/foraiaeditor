@@ -272,6 +272,37 @@
             </div>
         </div>
 
+        <!-- Project Editing Section -->
+        <div class="row mt-4">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="mb-4">
+                            <i class="fas fa-edit me-2"></i>
+                            Edit Existing App
+                        </h3>
+                        <div class="mb-3">
+                            <label for="edit-file-input" class="form-label">Upload AIA File</label>
+                            <input type="file" id="edit-file-input" class="form-control" accept=".aia">
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-prompt-input" class="form-label">Describe your changes:</label>
+                            <textarea id="edit-prompt-input" class="form-control" rows="3"
+                                placeholder="Example: Add a new button that says 'Hello'&#10;Example: Change the background color to blue"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-image-input" class="form-label">Upload Image (Optional)</label>
+                            <input type="file" id="edit-image-input" class="form-control" accept="image/*">
+                        </div>
+                        <button id="edit-btn" class="btn btn-warning" onclick="editProject()">
+                            <i class="fas fa-cogs me-2"></i>
+                            Modify and Download AIA
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Features Section -->
         <div class="row mt-5">
             <div class="col-12">
@@ -670,6 +701,65 @@
 
         function clearLog() {
             document.getElementById('generation-log').innerHTML = '';
+        }
+
+        async function editProject() {
+            const fileInput = document.getElementById('edit-file-input');
+            const prompt = document.getElementById('edit-prompt-input').value;
+            const imageInput = document.getElementById('edit-image-input');
+
+            if (!fileInput.files[0]) {
+                alert('Please upload an AIA file');
+                return;
+            }
+
+            if (!prompt.trim()) {
+                alert('Please enter a description of your desired changes');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('prompt', prompt);
+            if (imageInput.files[0]) {
+                formData.append('image', imageInput.files[0]);
+            }
+
+            const editBtn = document.getElementById('edit-btn');
+            editBtn.disabled = true;
+            editBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Modifying...';
+
+            showLogSection();
+            addLog('Starting project modification...');
+
+            try {
+                const response = await fetch('/api/edit', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = response.headers.get('Content-Disposition').split('filename=')[1];
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    addLog('Modified project downloaded successfully! ✓', 'success');
+                } else {
+                    const result = await response.json();
+                    addLog('Modification failed: ' + result.message, 'error');
+                }
+            } catch (error) {
+                addLog('Error modifying project: ' + error.message, 'error');
+            } finally {
+                editBtn.disabled = false;
+                editBtn.innerHTML = '<i class="fas fa-cogs me-2"></i>Modify and Download AIA';
+            }
         }
     </script>
 </body>

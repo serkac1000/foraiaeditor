@@ -126,6 +126,29 @@ class MITAppInventorRAG:
                 "title": "Width and Height",
                 "content": "Width and Height can be set as pixels (e.g., 200), percentage (e.g., 50%), or special values: -1 (Automatic), -2 (Fill parent), -3 (Fit contents). Use Fill parent (-2) for full width/height.",
                 "values": ["-1 (Automatic)", "-2 (Fill parent)", "-3 (Fit contents)", "pixels (e.g., 200)", "percentage (e.g., 50%)"]
+            },
+            {
+                "category": "Apps",
+                "subcategory": "Examples",
+                "title": "Calculator App",
+                "content": "A simple calculator app can be built using buttons for numbers and operations, and a label to display the result.",
+                "properties": [],
+                "events": []
+            },
+            {
+                "category": "Blocks",
+                "subcategory": "Examples",
+                "title": "Change Screen Background on Button Click",
+                "content": "Example of changing the screen background color when a button is clicked. Prompt: 'Change screen background to green'. Expected Block Sequence: Event: 'when Button1.Click', Method/Setter: 'call Screen1.BackgroundColor = &HFF00FF00'",
+                "examples": [
+                    {
+                        "prompt": "Change screen background to green",
+                        "block_sequence": [
+                            {"type": "event", "name": "when Button1.Click"},
+                            {"type": "method_setter", "name": "Screen1.BackgroundColor", "value": "&HFF00FF00"}
+                        ]
+                    }
+                ]
             }
         ]
         self.save_index()
