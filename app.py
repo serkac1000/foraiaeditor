@@ -513,7 +513,7 @@ def generate_screen_bky(project_data):
     blocks = project_data.get('blocks', [])
     
     def escape_xml(text):
-        return text.replace("&", "&").replace("<", "<").replace(">", ">").replace('"', """).replace("'", "'")
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&apos;")
 
     bky_content = '''<xml xmlns="https://developers.google.com/blockly/xml">
 '''
